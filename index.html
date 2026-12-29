@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>암산 훈련</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --card: #161920;
+    --accent: #5b8cff;
+    --accent-2: #7c5cff;
+    --success: #3dd68c;
+    --error: #ff5c7a;
+    --text: #f2f4f8;
+    --muted: #8e96ad;
+    --border: rgba(255,255,255,0.08);
+    --safe-top: env(safe-area-inset-top, 20px);
+    --safe-bottom: env(safe-area-inset-bottom, 20px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Pretendard", system-ui, sans-serif;
+    background: radial-gradient(ellipse at top, #1a1f2e 0%, var(--bg) 50%);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    padding: var(--safe-top) 12px var(--safe-bottom);
+    overscroll-behavior: none;
+  }
+  .app {
+    width: 100%;
+    max-width: 430px;
+    background: var(--card);
+    border-radius: 28px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 80px rgba(0,0,0,0.55);
+    position: relative;
+  }
+  header {
+    padding: 22px 22px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .title-area h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; }
+  .title-area p { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .level-badge {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .level-badge span { opacity: 0.85; font-weight: 500; font-size: 11px; }
+  .content {
+    flex: 1;
+    padding: 18px 20px 24px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .settings { display: flex; flex-direction: column; gap: 14px; }
+  .stats-mini {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.04);
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .stat-box .val { font-size: 18px; font-weight: 700; }
+  .stat-box .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .xp-bar-wrap { margin: 4px 0 10px; }
+  .xp-bar {
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .xp-text { font-size: 11px; color: var(--muted); text-align: right; margin-top: 4px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: 0.2px; }
+  select {
+    background: #10131a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px 14px;
+    border-radius: 14px;
+    font-size: 16px;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='%238e96ad' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+  select:focus { border-color: var(--accent); }
+  .row { display: flex; gap: 10px; }
+  .row .field { flex: 1; }
+  button {
+    background: linear-gradient(135deg, var(--accent), #4a7aff);
+    color: #fff;
+    border: none;
+    padding: 16px;
+    border-radius: 16px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s;
+    margin-top: 6px;
+  }
+  button:active { transform: scale(0.97); }
+  button.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .game { display: none; }
+  .game.active { display: flex; flex-direction: column; height: 100%; }
+  .progress-bar {
+    height: 5px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .stats-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 28px;
+    font-weight: 500;
+  }
+  .problem {
+    font-size: 48px;
+    font-weight: 800;
+    text-align: center;
+    letter-spacing: -1.5px;
+    margin: 10px 0 32px;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .answer-input {
+    width: 100%;
+    font-size: 32px;
+    text-align: center;
+    padding: 16px;
+    border-radius: 18px;
+    background: #10131a;
+    border: 2px solid var(--border);
+    color: var(--text);
+    outline: none;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .key {
+    background: #10131a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 600;
+    padding: 16px 0;
+    border-radius: 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.1s, transform 0.05s;
+  }
+  .key:active {
+    background: #1c2130;
+    transform: scale(0.96);
+  }
+  .key.delete { color: var(--error); }
+  .key.submit {
+    background: linear-gradient(135deg, var(--accent), #4a7aff);
+    border: none;
+    color: #fff;
+  }
+  .feedback {
+    text-align: center;
+    font-size: 17px;
+    font-weight: 700;
+    min-height: 32px;
+    margin: 18px 0 10px;
+  }
+  .feedback.correct { color: var(--success); }
+  .feedback.wrong { color: var(--error); }
+  .result { display: none; text-align: center; padding-top: 10px; }
+  .result.active { display: block; }
+  .result h2 { font-size: 26px; margin-bottom: 4px; }
+  .score-big {
+    font-size: 72px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 8px 0 12px;
+    line-height: 1;
+  }
+  .result-detail { color: var(--muted); font-size: 14px; line-height: 1.7; margin-bottom: 20px; }
+  .levelup-notice {
+    background: linear-gradient(135deg, #5b8cff22, #7c5cff22);
+    border: 1px solid rgba(91,140,255,0.3);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 16px;
+    font-weight: 600;
+    color: #a8c4ff;
+  }
+  .timer-display { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+  .hidden { display: none !important; }
+  @media (max-height: 700px) {
+    .problem { font-size: 40px; margin: 6px 0 20px; }
+    .answer-input { font-size: 28px; padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-area">
+      <h1>암산 훈련</h1>
+      <p>두뇌 속도 향상 트레이닝</p>
+    </div>
+    <div class="level-badge" id="levelBadge">Lv.1 <span>초보</span></div>
+  </header>
+  <div class="content">
+    <div id="settings" class="settings">
+      <div class="stats-mini">
+        <div class="stat-box"><div class="val" id="statGames">0</div><div class="lbl">총 훈련</div></div>
+        <div class="stat-box"><div class="val" id="statAcc">0%</div><div class="lbl">평균 정확도</div></div>
+        <div class="stat-box"><div class="val" id="statBest">0</div><div class="lbl">최고 점수</div></div>
+      </div>
+      <div class="xp-bar-wrap">
+        <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+        <div class="xp-text" id="xpText">0 / 100 XP</div>
+      </div>
+      <div class="field">
+        <label>연산 종류</label>
+        <select id="opType">
+          <option value="add">덧셈</option>
+          <option value="sub">뺄셈</option>
+          <option value="mul">곱셈</option>
+          <option value="div">나눗셈</option>
+          <option value="19">19단</option>
+          <option value="mix" selected>혼합</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>난이도</label>
+          <select id="difficulty">
+            <option value="easy">쉬움</option>
+            <option value="normal" selected>보통</option>
+            <option value="hard">어려움</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>문제 수</label>
+          <select id="questionCount">
+            <option value="10">10문제</option>
+            <option value="20" selected>20문제</option>
+            <option value="30">30문제</option>
+            <option value="50">50문제</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>제한 시간 (문제당)</label>
+        <select id="timeLimit">
+          <option value="0">제한 없음</option>
+          <option value="12">12초</option>
+          <option value="10" selected>10초</option>
+          <option value="8">8초</option>
+          <option value="5">5초</option>
+          <option value="3">3초</option>
+        </select>
+      </div>
+      <button id="startBtn">훈련 시작</button>
+    </div>
+    <div id="game" class="game">
+      <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+      <div class="stats-row">
+        <span>문제 <span id="currentQ">1</span> / <span id="totalQ">20</span></span>
+        <span>정답 <span id="correctCount">0</span></span>
+        <span class="timer-display" id="timer">--</span>
+      </div>
+      <div class="problem" id="problem">19 × 7</div>
+      <input type="text" class="answer-input" id="answerInput" placeholder="답" readonly>
+      <div class="feedback" id="feedback"></div>
+      <div class="keypad">
+        <button class="key" data-n="1">1</button>
+        <button class="key" data-n="2">2</button>
+        <button class="key" data-n="3">3</button>
+        <button class="key" data-n="4">4</button>
+        <button class="key" data-n="5">5</button>
+        <button class="key" data-n="6">6</button>
+        <button class="key" data-n="7">7</button>
+        <button class="key" data-n="8">8</button>
+        <button class="key" data-n="9">9</button>
+        <button class="key delete" id="delKey">⌫</button>
+        <button class="key" data-n="0">0</button>
+        <button class="key submit" id="submitKey">확인</button>
+      </div>
+    </div>
+    <div id="result" class="result">
+      <div id="levelupNotice" class="levelup-notice hidden">레벨 업!</div>
+      <h2>훈련 완료</h2>
+      <div class="score-big" id="finalScore">0</div>
+      <div class="result-detail" id="resultDetail"></div>
+      <button id="retryBtn">다시 훈련</button>
+      <button class="secondary" id="homeBtn">홈으로</button>
+    </div>
+  </div>
+</div>
+<script>
+const settingsEl = document.getElementById('settings');
+const gameEl = document.getElementById('game');
+const resultEl = document.getElementById('result');
+const problemEl = document.getElementById('problem');
+const answerInput = document.getElementById('answerInput');
+const feedbackEl = document.getElementById('feedback');
+const progressEl = document.getElementById('progress');
+const currentQEl = document.getElementById('currentQ');
+const totalQEl = document.getElementById('totalQ');
+const correctCountEl = document.getElementById('correctCount');
+const timerEl = document.getElementById('timer');
+const finalScoreEl = document.getElementById('finalScore');
+const resultDetailEl = document.getElementById('resultDetail');
+const levelupNotice = document.getElementById('levelupNotice');
+const levelBadge = document.getElementById('levelBadge');
+const xpFill = document.getElementById('xpFill');
+const xpText = document.getElementById('xpText');
+const statGames = document.getElementById('statGames');
+const statAcc = document.getElementById('statAcc');
+const statBest = document.getElementById('statBest');
+
+let questions = [];
+let currentIndex = 0;
+let correct = 0;
+let startTime = 0;
+let timerInterval = null;
+let timeLeft = 0;
+let timeLimit = 0;
+let totalQuestions = 20;
+let sessionXP = 0;
+
+const LEVEL_TITLES = [
+  "초보", "연습생", "계산러", "숙련자", "암산가",
+  "고수", "달인", "마스터", "그랜드마스터", "전설"
+];
+
+const memoryStore = {
+  mm_xp: '0',
+  mm_games: '0',
+  mm_totalCorrect: '0',
+  mm_totalQ: '0',
+  mm_best: '0'
+};
+
+function safeGetItem(key) {
+  try {
+    const val = localStorage.getItem(key);
+    return val !== null ? val : memoryStore[key];
+  } catch (e) {
+    return memoryStore[key] || '0';
+  }
+}
+
+function safeSetItem(key, value) {
+  memoryStore[key] = String(value);
+  try {
+    localStorage.setItem(key, String(value));
+  } catch (e) {}
+}
+
+function loadStats() {
+  return {
+    xp: parseInt(safeGetItem('mm_xp') || '0'),
+    games: parseInt(safeGetItem('mm_games') || '0'),
+    totalCorrect: parseInt(safeGetItem('mm_totalCorrect') || '0'),
+    totalQ: parseInt(safeGetItem('mm_totalQ') || '0'),
+    best: parseInt(safeGetItem('mm_best') || '0')
+  };
+}
+
+function saveStats(s) {
+  safeSetItem('mm_xp', s.xp);
+  safeSetItem('mm_games', s.games);
+  safeSetItem('mm_totalCorrect', s.totalCorrect);
+  safeSetItem('mm_totalQ', s.totalQ);
+  safeSetItem('mm_best', s.best);
+}
+
+function getLevelInfo(xp) {
+  let level = 1;
+  let needed = 100;
+  let remain = xp;
+  while (remain >= needed && level < 50) {
+    remain -= needed;
+    level++;
+    needed = Math.floor(100 * Math.pow(1.15, level - 1));
+  }
+  const title = LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)];
+  const progress = needed > 0 ? (remain / needed) * 100 : 100;
+  return { level, title, remain, needed, progress };
+}
+
+function updateHeader() {
+  const s = loadStats();
+  const info = getLevelInfo(s.xp);
+  levelBadge.innerHTML = `Lv.${info.level} <span>${info.title}</span>`;
+  xpFill.style.width = info.progress + '%';
+  xpText.textContent = `${info.remain} / ${info.needed} XP`;
+  statGames.textContent = s.games;
+  const acc = s.totalQ > 0 ? Math.round((s.totalCorrect / s.totalQ) * 100) : 0;
+  statAcc.textContent = acc + '%';
+  statBest.textContent = s.best;
+}
+
+function getRange(diff) {
+  if (diff === 'easy') return [1, 20];
+  if (diff === 'normal') return [10, 99];
+  return [100, 999];
+}
+
+function generateQuestion(op, diff) {
+  if (op === '19') {
+    const max = diff === 'easy' ? 12 : diff === 'normal' ? 19 : 30;
+    const n = rand(1, max);
+    return { display: `19 × ${n}`, answer: 19 * n, op: '19' };
+  }
+  const [min, max] = getRange(diff);
+  let a, b, answer, symbol;
+  const ops = op === 'mix' ? ['add','sub','mul','div'] : [op];
+  const chosen = ops[Math.floor(Math.random() * ops.length)];
+  if (chosen === 'add') {
+    a = rand(min, max);
+    b = rand(min, max);
+    answer = a + b;
+    symbol = '+';
+  } else if (chosen === 'sub') {
+    a = rand(min, max);
+    b = rand(min, a);
+    answer = a - b;
+    symbol = '−';
+  } else if (chosen === 'mul') {
+    const mMax = diff === 'easy' ? 12 : diff === 'normal' ? 20 : 30;
+    a = rand(2, mMax);
+    b = rand(2, mMax);
+    answer = a * b;
+    symbol = '×';
+  } else {
+    b = rand(2, diff === 'easy' ? 10 : 15);
+    answer = rand(2, diff === 'easy' ? 12 : 25);
+    a = b * answer;
+    symbol = '÷';
+  }
+  return { display: `${a} ${symbol} ${b}`, answer, op: chosen };
+}
+
+function rand(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function startGame() {
+  const op = document.getElementById('opType').value;
+  const diff = document.getElementById('difficulty').value;
+  totalQuestions = parseInt(document.getElementById('questionCount').value);
+  timeLimit = parseInt(document.getElementById('timeLimit').value);
+  questions = [];
+  for (let i = 0; i < totalQuestions; i++) {
+    questions.push(generateQuestion(op, diff));
+  }
+  currentIndex = 0;
+  correct = 0;
+  sessionXP = 0;
+  startTime = Date.now();
+  settingsEl.classList.add('hidden');
+  resultEl.classList.remove('active');
+  levelupNotice.classList.add('hidden');
+  gameEl.classList.add('active');
+  showQuestion();
+}
+
+function showQuestion() {
+  if (currentIndex >= questions.length) {
+    endGame();
+    return;
+  }
+  const q = questions[currentIndex];
+  problemEl.textContent = q.display;
+  answerInput.value = '';
+  feedbackEl.textContent = '';
+  feedbackEl.className = 'feedback';
+  currentQEl.textContent = currentIndex + 1;
+  totalQEl.textContent = totalQuestions;
+  correctCountEl.textContent = correct;
+  progressEl.style.width = (currentIndex / totalQuestions * 100) + '%';
+  clearInterval(timerInterval);
+  if (timeLimit > 0) {
+    timeLeft = timeLimit;
+    timerEl.textContent = timeLeft + 's';
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      timerEl.textContent = timeLeft + 's';
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        checkAnswer(true);
+      }
+    }, 1000);
+  } else {
+    timerEl.textContent = '∞';
+  }
+}
+
+function checkAnswer(timeout = false) {
+  clearInterval(timerInterval);
+  const q = questions[currentIndex];
+  const userAns = parseInt(answerInput.value.trim());
+  const isCorrect = !timeout && userAns === q.answer;
+  if (isCorrect) {
+    correct++;
+    feedbackEl.textContent = '정답';
+    feedbackEl.className = 'feedback correct';
+  } else {
+    feedbackEl.textContent = timeout ? `시간 초과 · ${q.answer}` : `오답 · ${q.answer}`;
+    feedbackEl.className = 'feedback wrong';
+  }
+  correctCountEl.textContent = correct;
+  progressEl.style.width = ((currentIndex + 1) / totalQuestions * 100) + '%';
+  setTimeout(() => {
+    currentIndex++;
+    showQuestion();
+  }, 700);
+}
+
+function endGame() {
+  clearInterval(timerInterval);
+  const elapsed = Math.round((Date.now() - startTime) / 1000);
+  const accuracy = Math.round((correct / totalQuestions) * 100);
+  const score = Math.round(accuracy * (1 + correct / 12) * (timeLimit > 0 ? 1.15 : 1));
+  let xpGain = Math.round(correct * 4 + (accuracy >= 90 ? 30 : accuracy >= 70 ? 15 : 5));
+  if (timeLimit > 0 && timeLimit <= 5) xpGain = Math.round(xpGain * 1.3);
+  sessionXP = xpGain;
+  const stats = loadStats();
+  const prevLevel = getLevelInfo(stats.xp).level;
+  stats.xp += xpGain;
+  stats.games += 1;
+  stats.totalCorrect += correct;
+  stats.totalQ += totalQuestions;
+  if (score > stats.best) stats.best = score;
+  saveStats(stats);
+  const newInfo = getLevelInfo(stats.xp);
+  const leveledUp = newInfo.level > prevLevel;
+  gameEl.classList.remove('active');
+  resultEl.classList.add('active');
+  if (leveledUp) {
+    levelupNotice.classList.remove('hidden');
+    levelupNotice.textContent = `레벨 업! Lv.${newInfo.level} ${newInfo.title}`;
+  }
+  finalScoreEl.textContent = score;
+  resultDetailEl.innerHTML = `
+    정답 ${correct} / ${totalQuestions} · ${accuracy}%<br>
+    소요 시간 ${elapsed}초 · +${xpGain} XP<br>
+    ${accuracy >= 95 ? '완벽에 가깝습니다' : accuracy >= 85 ? '훌륭합니다' : accuracy >= 70 ? '잘했어요' : '계속 연습해 보세요'}
+  `;
+  updateHeader();
+}
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('retryBtn').addEventListener('click', startGame);
+document.getElementById('homeBtn').addEventListener('click', () => {
+  resultEl.classList.remove('active');
+  settingsEl.classList.remove('hidden');
+  gameEl.classList.remove('active');
+  updateHeader();
+});
+
+document.querySelectorAll('.key[data-n]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (answerInput.value.length >= 6) return;
+    answerInput.value += btn.dataset.n;
+    tryAutoSubmit();
+  });
+});
+
+document.getElementById('delKey').addEventListener('click', () => {
+  answerInput.value = answerInput.value.slice(0, -1);
+});
+
+document.getElementById('submitKey').addEventListener('click', () => {
+  if (answerInput.value) checkAnswer(false);
+});
+
+function tryAutoSubmit() {
+  if (!questions[currentIndex]) return;
+  const expected = String(questions[currentIndex].answer);
+  if (answerInput.value.length === expected.length) {
+    setTimeout(() => checkAnswer(false), 120);
+  }
+}
+
+updateHeader();
+</script>
+</body>
+</html>
